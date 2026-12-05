@@ -1,0 +1,11 @@
+name: Compilar PDR Soporte Remoto (Windows y macOS)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    with:
+      upload_artifact: true
+    secrets: inherit
