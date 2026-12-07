@@ -1019,6 +1019,7 @@ def main():
                 pa = os.environ.get('P')
                 if pa:
                     system2('''
+        
     # buggy: rcodesign sign ... path/*, have to sign one by one
     # install rcodesign via cargo install apple-codesign
     #rcodesign sign --p12-file ~/.p12/rustdesk-developer-id.p12 --p12-password-file ~/.p12/.cert-pass --code-signature-flags runtime ./target/release/bundle/osx/RustDesk.app/Contents/MacOS/rustdesk
@@ -1047,7 +1048,7 @@ def main():
     # verify:  spctl -a -t exec -v /Applications/RustDesk.app
     '''.format(pa, version))
                 else:
-                    print('Not signed')
+                    print('Not signed') 
             else:
                 # build deb package
                 system2(
