@@ -850,7 +850,6 @@ def build_flutter_dmg(version, features):
     )
     os.rename("pdr-soporte-remoto.dmg", f"../PDR-Soporte-Remoto-{version}.dmg")
 
-    '''
     os.chdir("..")
 
 
@@ -1016,18 +1015,12 @@ def main():
                     'cp libsciter.dylib target/release/bundle/osx/RustDesk.app/Contents/MacOS/')
                 # https://github.com/sindresorhus/create-dmg
                 system2('/bin/rm -rf *.dmg')
-                pa = os.environ.get('P')
-                if pa:
-                   pass
-                system2(
-                   'create-dmg "RustDesk %s.dmg" "target/release/bundle/osx/RustDesk.app"' % version)
-                os.rename('RustDesk %s.dmg' %
-                          version, 'rustdesk-%s.dmg' % version)
-                pa = os.environ.get('P')
-                if pa:
-                   pass
-                else:
-                    print('Not signed')
+        pa = os.environ.get('P')
+        if pa:
+            pass
+        else:
+            print('Not signed')
+
     else:
         # build deb package
 
