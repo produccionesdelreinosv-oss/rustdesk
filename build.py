@@ -977,7 +977,7 @@ def main():
         system2('mv rustdesk-%s-0-x86_64.pkg.tar.zst rustdesk-%s-manjaro-arch.pkg.tar.zst' % (
             version, version))
         # pacman -U ./rustdesk.pkg.tar.zst
-    elif os.path.isfile('/usr/bin/yum'):
+     elif os.path.isfile('/usr/bin/yum'):
         system2('cargo build --locked --release --features ' + features)
         system2('strip target/release/rustdesk')
         system2(
@@ -1015,15 +1015,13 @@ def main():
                     'cp libsciter.dylib target/release/bundle/osx/RustDesk.app/Contents/MacOS/')
                 # https://github.com/sindresorhus/create-dmg
                 system2('/bin/rm -rf *.dmg')
-        pa = os.environ.get('P')
-        if pa:
-            pass
-        else:
-            print('Not signed')
-
-    else:
-        # build deb package
-
+                pa = os.environ.get('P')
+                if pa:
+                    pass
+                else:
+                    print('Not signed')
+            else:
+                # build deb package
                 system2(
                     'mv target/release/bundle/deb/rustdesk*.deb ./rustdesk.deb')
                 system2('dpkg-deb -R rustdesk.deb tmpdeb')
