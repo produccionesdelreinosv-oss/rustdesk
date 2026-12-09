@@ -977,7 +977,7 @@ def main():
         system2('mv rustdesk-%s-0-x86_64.pkg.tar.zst rustdesk-%s-manjaro-arch.pkg.tar.zst' % (
             version, version))
         # pacman -U ./rustdesk.pkg.tar.zst
-     elif os.path.isfile('/usr/bin/yum'):
+    elif os.path.isfile('/usr/bin/yum'):
         system2('cargo build --locked --release --features ' + features)
         system2('strip target/release/rustdesk')
         system2(
