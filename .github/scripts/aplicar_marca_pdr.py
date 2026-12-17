@@ -8,7 +8,7 @@ RENDEZVOUS_SERVER = os.environ.get("RENDEZVOUS_SERVER", "").strip()
 RS_PUB_KEY = os.environ.get("RS_PUB_KEY", "").strip()
 
 def inject_rust_config():
-    targets = ["libs/hbb_common/src/config.rs", "src/common.rs"]
+    targets = ["libs/hbb_common/src/config.rs", "src/common.rs", "src/flutter_ffi.rs"]
     for path in targets:
         if not os.path.exists(path):
             continue
@@ -17,10 +17,10 @@ def inject_rust_config():
 
         changed = False
 
-        # 1. Cambiar APP_NAME maestro en Rust (barra de titulo, servicio y C:\Program Files\...)
+        # 1. Cambiar APP_NAME maestro en Rust (soporta const, static o lazy_static)
         new_content = re.sub(
-            r'pub const APP_NAME:\s*&str\s*=\s*"RustDesk";',
-            f'pub const APP_NAME: &str = "{APP_NAME}";',
+            r'((?:pub\s+)?(?:const|static(?:\s+ref)?)\s+APP_NAME\s*:\s*(?:&str|String)\s*=\s*(?:String::from\()?\s*)"RustDesk"',
+            rf'\1"{APP_NAME}"',
             content,
         )
         if new_content != content:
@@ -101,24 +101,46 @@ def replace_icons():
     print("OK: Todos los iconos generados")
 
 def update_app_names():
-    # 1. Windows ventana nativa y recursos
-    for win_file in ["flutter/windows/runner/main.cpp", "flutter/windows/runner/Runner.rc"]:
+    # 1. Windows ventana nativa, recursos y CMakeLists
+    for win_file in [
+        "flutter/windows/runner/main.cpp",
+        "flutter/windows/runner/Runner.rc",
+        "flutter/windows/CMakeLists.txt",
+    ]:
         if os.path.exists(win_file):
             with open(win_file, "r", encoding="utf-8", errors="ignore") as f:
                 txt = f.read()
             txt = txt.replace('L"RustDesk"', f'L"{APP_NAME}"').replace('"RustDesk"', f'"{APP_NAME}"')
             with open(win_file, "w", encoding="utf-8") as f:
                 f.write(txt)
+            print(f"OK: Nombre actualizado en {win_file}")
 
-    # 2. Textos de interfaz en idiomas Flutter (incluye el cuadro rosado y la ventana de instalacion)
-    for lang_file in glob.glob("flutter/lib/utils/langs/*.dart"):
-        with open(lang_file, "r", encoding="utf-8", errors="ignore") as f:
+    # 2. Constantes y textos de interfaz en Dart / Flutter
+    for dart_file in glob.glob("flutter/lib/**/*.dart", recursive=True):
+        with open(dart_file, "r", encoding="utf-8", errors="ignore") as f:
             txt = f.read()
-        new_txt = re.sub(r"(:\s*['\"][^'\"]*?)RustDesk([^'\"]*?['\"])", rf"\1{APP_NAME}\2", txt)
+        new_txt = txt
+        # Reemplaza constantes directas: const appName = 'RustDesk' o "RustDesk"
+        new_txt = re.sub(
+            r"((?:const|final|String)\s+\w*[aA]pp[nN]ame\w*\s*=\s*['\"])RustDesk(['\"])",
+            rf"\1{APP_NAME}\2",
+            new_txt,
+        )
+        # Reemplaza textos visibles en idiomas y widgets (sin tocar imports ni rutas)
+        if "import " not in new_txt or "/langs/" in dart_file.replace("\\", "/"):
+            new_txt = re.sub(r"(:\s*['\"][^'\"]*?)RustDesk([^'\"]*?['\"])", rf"\1{APP_NAME}\2", new_txt)
+        else:
+            lines = []
+            for line in new_txt.splitlines(keepends=True):
+                if not line.lstrip().startswith(("import ", "export ", "part ")):
+                    line = re.sub(r"(['\"][^'\"]*?)RustDesk([^'\"]*?['\"])", rf"\1{APP_NAME}\2", line)
+                lines.append(line)
+            new_txt = "".join(lines)
+
         if new_txt != txt:
-            with open(lang_file, "w", encoding="utf-8") as f:
+            with open(dart_file, "w", encoding="utf-8") as f:
                 f.write(new_txt)
-    print("OK: Textos de interfaz Flutter actualizados")
+    print("OK: Textos y constantes de interfaz Flutter actualizados")
 
     # 3. AndroidManifest.xml
     manifest = "flutter/android/app/src/main/AndroidManifest.xml"
@@ -129,7 +151,15 @@ def update_app_names():
         with open(manifest, "w", encoding="utf-8") as f:
             f.write(txt)
 
-    # 4. Linux .desktop
+    # 4. macOS y Linux .desktop
+    mac_cfg = "flutter/macos/Runner/Configs/AppInfo.xcconfig"
+    if os.path.exists(mac_cfg):
+        with open(mac_cfg, "r", encoding="utf-8") as f:
+            txt = f.read()
+        txt = re.sub(r'^PRODUCT_NAME\s*=.*$', f'PRODUCT_NAME = {APP_NAME}', txt, flags=re.MULTILINE)
+        with open(mac_cfg, "w", encoding="utf-8") as f:
+            f.write(txt)
+
     for desktop_file in ["res/rustdesk.desktop", "res/rustdesk-link.desktop"]:
         if os.path.exists(desktop_file):
             with open(desktop_file, "r", encoding="utf-8") as f:
